@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Be My Valentine?</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;600&display=swap');
+
+        body {
+            background-color: #ffdde1;
+            background-image: linear-gradient(to right, #ee9ca7, #ffdde1);
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden; 
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 90%;
+            width: 400px;
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Pacifico', cursive;
+            color: #d32f2f;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .gif-container img {
+            width: 200px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn-group {
+            position: relative;
+            height: 60px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        #yesBtn {
+            background-color: #4CAF50;
+            color: white;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+            transition: transform 0.2s;
+            z-index: 20;
+            /* Static position, slightly left to center the pair visual */
+            margin-right: 120px; 
+        }
+
+        #yesBtn:hover {
+            transform: scale(1.1);
+            background-color: #45a049;
+        }
+
+        #noBtn {
+            background-color: #f44336;
+            color: white;
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
+            position: absolute; 
+            left: 60%; 
+            /* We will toggle this transition on/off in JS for the teleport effect */
+            transition: left 0.1s ease, top 0.1s ease; 
+        }
+
+        #success-message {
+            display: none;
+        }
+
+        #success-message h2 {
+            color: #d32f2f;
+            font-family: 'Pacifico', cursive;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="question-content">
+            <h1>Will you be my Valentine?</h1>
+            <div class="gif-container">
+                <img src="https://media.tenor.com/K2Q3j0g_jUUAAAAi/cute-bears-love.gif" alt="Cute Bears">
+            </div>
+            
+            <div class="btn-group">
+                <button id="yesBtn">Yes</button>
+                <button id="noBtn">No</button>
+            </div>
+        </div>
+
+        <div id="success-message">
+            <h1>Yay! I knew it! ❤️</h1>
+            <div class="gif-container">
+                <img src="https://media.tenor.com/gUiu1zyxfzYAAAAi/bear-kiss-bear-kisses.gif" alt="Happy Bears">
+            </div>
+            <h2>See you on the 14th!</h2>
+        </div>
+    </div>
+
+    <script>
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const questionContent = document.getElementById('question-content');
+        const successMessage = document.getElementById('success-message');
+
+        let hasMoved = false;
+
+        function moveButtonAway(mouseX, mouseY) {
+            const btnRect = noBtn.getBoundingClientRect();
+            const btnCenterX = btnRect.left + btnRect.width / 2;
+            const btnCenterY = btnRect.top + btnRect.height / 2;
+
+            const deltaX = mouseX - btnCenterX;
+            const deltaY = mouseY - btnCenterY;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+            // Trigger if mouse is within 250px
+            if (distance < 250) {
+                
+                // Initialize Fixed Position on first hover
+                if (!hasMoved) {
+                    noBtn.style.position = 'fixed';
+                    noBtn.style.left = btnRect.left + 'px';
+                    noBtn.style.top = btnRect.top + 'px';
+                    hasMoved = true;
+                }
+
+                // --- CORNER DETECTION LOGIC ---
+                const windowWidth = window.innerWidth;
+                const windowHeight = window.innerHeight;
+
+                // Check if button is near any edge (within 100px)
+                const isNearLeft = btnRect.left < 100;
+                const isNearRight = btnRect.right > windowWidth - 100;
+                const isNearTop = btnRect.top < 100;
+                const isNearBottom = btnRect.bottom > windowHeight - 100;
+
+                // If it's in a corner (e.g. Top AND Left), TELEPORT!
+                if ((isNearLeft && isNearTop) || (isNearRight && isNearTop) || 
+                    (isNearLeft && isNearBottom) || (isNearRight && isNearBottom)) {
+                    
+                    // Remove transition so it snaps instantly (no sliding)
+                    noBtn.style.transition = "none";
+                    
+                    // Generate random spot in the CENTER 60% of screen to avoid landing in another corner
+                    const randomX = (Math.random() * (windowWidth * 0.6)) + (windowWidth * 0.2);
+                    const randomY = (Math.random() * (windowHeight * 0.6)) + (windowHeight * 0.2);
+
+                    noBtn.style.left = randomX + 'px';
+                    noBtn.style.top = randomY + 'px';
+
+                    // Force browser reflow
+                    noBtn.offsetHeight; 
+
+                    // Turn transition back on for next movement
+                    setTimeout(() => {
+                        noBtn.style.transition = "left 0.1s ease, top 0.1s ease";
+                    }, 50);
+
+                    return; // Stop here, don't do the slide calculation
+                }
+
+                // --- NORMAL SLIDE LOGIC ---
+                const angle = Math.atan2(deltaY, deltaX);
+                const moveDistance = 300; 
+
+                let newLeft = btnRect.left - (Math.cos(angle) * moveDistance);
+                let newTop = btnRect.top - (Math.sin(angle) * moveDistance);
+
+                // Wall Clamping
+                const padding = 20;
+                if (newLeft < padding) newLeft = padding;
+                if (newLeft + btnRect.width > windowWidth - padding) newLeft = windowWidth - btnRect.width - padding;
+                if (newTop < padding) newTop = padding;
+                if (newTop + btnRect.height > windowHeight - padding) newTop = windowHeight - btnRect.height - padding;
+
+                noBtn.style.left = newLeft + 'px';
+                noBtn.style.top = newTop + 'px';
+            }
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            moveButtonAway(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('touchmove', (e) => {
+            const touch = e.touches[0];
+            moveButtonAway(touch.clientX, touch.clientY);
+        });
+
+        yesBtn.addEventListener('click', () => {
+            questionContent.style.display = 'none';
+            successMessage.style.display = 'block';
+        });
+    </script>
+</body>
+</html>
